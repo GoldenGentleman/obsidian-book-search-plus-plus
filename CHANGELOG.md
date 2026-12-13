@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file. See [standa
 
 ## [1.1.1] (unreleased)
 
+### Features
+
+* **File name:** The new file name format may contain `/` to create subfolders (e.g. `{{author}}/{{title}}/{{title}}.md`); missing folders are created at every level, and a trailing `.md` in the format no longer gets mangled (also for the cover image file name). A `/` inside a title or author is still stripped.
+* **Folders:** `New file location` and `Cover image path` accept variables (e.g. `Library/{{author}}/{{title}}/attachments`).
+* **Cover:** New `Cover image property` setting writes the saved cover as a link into a frontmatter property of the new note.
+
+* **Author:** New `Author property` setting writes the author(s) as a plain-text list into a frontmatter property of the new note.
+
+### Tests
+
+* Added tests for subfolder file names and folder templates.
+
 ### Documentation
 
 * **README:** Replace the BRAT install steps with a link to the plugin's listing in the [Obsidian community plugin directory](https://community.obsidian.md/plugins/book-search-plus).

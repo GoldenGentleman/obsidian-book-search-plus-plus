@@ -19,14 +19,60 @@ export function isISBN(str: string) {
   return /^(97(8|9))?\d{9}(\d|X)$/.test(str);
 }
 
+// Sanitizes every string value of the book so a "/" (or other illegal char) inside a
+// value can never be mistaken for a folder separator coming from the user's format.
+function sanitizeBookValues(book: Book): Book {
+  const clean = (v: unknown): unknown => {
+    if (typeof v === 'string') return replaceIllegalFileNameCharactersInString(v);
+    if (Array.isArray(v)) return v.map(clean);
+    return v;
+  };
+  return Object.fromEntries(Object.entries(book).map(([k, v]) => [k, clean(v)])) as unknown as Book;
+}
+
+// Resolves variables/dates in a path template and sanitizes each "/"-separated segment.
+function resolvePathTemplate(book: Book, template: string): string {
+  const resolved = replaceVariableSyntax(sanitizeBookValues(book), replaceDateInString(template));
+  return resolved
+    .split('/')
+    .map(segment => replaceIllegalFileNameCharactersInString(segment).trim())
+    .filter(Boolean)
+    .join('/');
+}
+
 export function makeFileName(book: Book, fileNameFormat?: string, extension = 'md') {
-  let result: string;
   if (fileNameFormat) {
-    result = replaceVariableSyntax(book, replaceDateInString(fileNameFormat));
-  } else {
-    result = !book.author ? book.title : `${book.title} - ${book.author}`;
+    // allow the user to write the extension in the format (e.g. "{{title}}.md")
+    // (or ".md" when generating a different file type such as the cover image)
+    const format = fileNameFormat.replace(new RegExp(`\\.(${extension}|md)$`, 'i'), '');
+    return `${resolvePathTemplate(book, format)}.${extension}`;
   }
+  const result = !book.author ? book.title : `${book.title} - ${book.author}`;
   return replaceIllegalFileNameCharactersInString(result) + `.${extension}`;
+}
+
+/** Folder path template (e.g. "Library/{{author}}/{{title}}/attachments") → concrete folder path. */
+export function makeFolderPath(book: Book, folderTemplate?: string): string {
+  return folderTemplate ? resolvePathTemplate(book, folderTemplate) : '';
+}
+
+/** Frontmatter properties to write on the new note (cover as a link, authors as a plain-text list). */
+export function buildPropertyUpdates(book: Book, coverProperty?: string, authorProperty?: string) {
+  const updates: Record<string, string | string[]> = {};
+  const cover = coverProperty?.trim();
+  const author = authorProperty?.trim();
+  if (cover && book.localCoverImage) updates[cover] = `[[${book.localCoverImage}]]`;
+  if (author) {
+    const names = book.authors?.length ? book.authors : book.author ? [book.author] : [];
+    const clean = names.map(n => n.trim()).filter(Boolean);
+    if (clean.length) updates[author] = clean;
+  }
+  return updates;
+}
+
+export function getParentFolder(path: string): string {
+  const i = path.lastIndexOf('/');
+  return i === -1 ? '' : path.slice(0, i);
 }
 
 function safeToString(value: unknown): string {

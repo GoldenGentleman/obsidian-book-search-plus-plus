@@ -40,6 +40,8 @@ export interface BookSearchPluginSettings {
   enableCoverImageSave: boolean;
   enableCoverImageEdgeCurl: boolean;
   coverImagePath: string;
+  authorProperty: string; // frontmatter property that receives the author name(s) (empty = off)
+  coverImageProperty: string; // frontmatter property that receives the saved cover (empty = off)
   askForLocale: boolean;
   /** Set once the user confirms every device has moved its key to Keychain. Once true, legacy plaintext fields are stripped on every save and the migration modal stops offering to migrate. */
   legacySecretsRemoved: boolean;
@@ -63,6 +65,8 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   enableCoverImageSave: false,
   enableCoverImageEdgeCurl: true,
   coverImagePath: '',
+  authorProperty: '',
+  coverImageProperty: '',
   askForLocale: true,
   legacySecretsRemoved: false,
 };
@@ -88,7 +92,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
   private createFileLocationSetting(containerEl: HTMLElement) {
     new Setting(containerEl)
       .setName('New file location')
-      .setDesc('New book notes will be placed here.')
+      .setDesc('New book notes will be placed here. Supports variables, e.g. Library/{{author}}')
       .addSearch(cb => {
         try {
           new FolderSuggest(this.app, cb.inputEl);
@@ -112,7 +116,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setClass('book-search-plugin__settings--new_file_name')
       .setName('New file name')
-      .setDesc('Enter the file name format.')
+      .setDesc('Enter the file name format. Use "/" to create subfolders, e.g. {{author}}/{{title}}/{{title}}')
       .addSearch(cb => {
         try {
           new FileNameFormatSuggest(this.app, cb.inputEl);
@@ -309,7 +313,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Cover image path')
-      .setDesc('Specify the path where cover images should be saved.')
+      .setDesc('Folder where cover images are saved. Supports variables, e.g. Library/{{author}}/{{title}}/attachments')
       .addSearch(cb => {
         try {
           new FolderSuggest(this.app, cb.inputEl);
@@ -323,6 +327,36 @@ export class BookSearchSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           });
       });
+
+    new Setting(containerEl)
+      .setName('Cover image property')
+      .setDesc(
+        'Frontmatter property of the new note that receives the saved cover as a link (for example: cover). Leave empty to disable. Requires cover image save to be enabled.',
+      )
+      .addText(text =>
+        text
+          .setPlaceholder('Property name')
+          .setValue(this.plugin.settings.coverImageProperty)
+          .onChange(async value => {
+            this.plugin.settings.coverImageProperty = value.trim();
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName('Author property')
+      .setDesc(
+        'Frontmatter property of the new note that receives the author(s) as a plain-text list. Leave empty to disable.',
+      )
+      .addText(text =>
+        text
+          .setPlaceholder('Property name')
+          .setValue(this.plugin.settings.authorProperty)
+          .onChange(async value => {
+            this.plugin.settings.authorProperty = value.trim();
+            await this.plugin.saveSettings();
+          }),
+      );
 
     // Google API settings
     this.createHeader('Google API settings', containerEl);

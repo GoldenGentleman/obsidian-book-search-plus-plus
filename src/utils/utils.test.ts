@@ -58,6 +58,82 @@ describe('util.js', () => {
     expect(utils.makeFileName(book, '{{author}}, {{title}}')).toBe('칼 세이건, 코스모스.md');
   });
 
+  describe('makeFileName with subfolders', () => {
+    it('keeps "/" in the format as folder separators', () => {
+      expect(utils.makeFileName(book, '{{author}}/{{title}}/{{title}}')).toBe('칼 세이건/코스모스/코스모스.md');
+    });
+
+    it('does not duplicate the extension when the format already ends with .md', () => {
+      expect(utils.makeFileName(book, '{{author}}/{{title}}/{{title}}.md')).toBe('칼 세이건/코스모스/코스모스.md');
+    });
+
+    it('does not turn a "/" inside a value into a folder', () => {
+      const newBook = { ...book, title: 'AC/DC: Live' };
+      expect(utils.makeFileName(newBook, '{{author}}/{{title}}')).toBe('칼 세이건/ACDC Live.md');
+    });
+
+    it('strips a trailing .md from the format even for non-md extensions (cover image)', () => {
+      expect(utils.makeFileName(book, '{{author}}/{{title}}/{{title}}.md', 'jpg')).toBe(
+        '칼 세이건/코스모스/코스모스.jpg',
+      );
+    });
+
+    it('drops empty segments (e.g. missing author)', () => {
+      const newBook = { ...book, author: '' };
+      expect(utils.makeFileName(newBook, '{{author}}/{{title}}')).toBe('코스모스.md');
+    });
+  });
+
+  describe('makeFolderPath', () => {
+    it('substitutes variables in a folder template', () => {
+      expect(utils.makeFolderPath(book, 'Library/{{author}}/{{title}}/attachments')).toBe(
+        'Library/칼 세이건/코스모스/attachments',
+      );
+    });
+
+    it('returns empty string for empty template', () => {
+      expect(utils.makeFolderPath(book, '')).toBe('');
+    });
+
+    it('tolerates leading/trailing slashes', () => {
+      expect(utils.makeFolderPath(book, '/Library/{{title}}/')).toBe('Library/코스모스');
+    });
+  });
+
+  describe('buildPropertyUpdates', () => {
+    const b = { ...book, authors: ['칼 세이건', 'Ann Druyan'], localCoverImage: 'a/b.jpg' };
+
+    it('returns nothing when no property is configured', () => {
+      expect(utils.buildPropertyUpdates(b, '', '')).toEqual({});
+    });
+
+    it('sets the cover as a wikilink', () => {
+      expect(utils.buildPropertyUpdates(b, 'cover', '')).toEqual({ cover: '[[a/b.jpg]]' });
+    });
+
+    it('sets authors as a list of plain text', () => {
+      expect(utils.buildPropertyUpdates(b, '', 'author')).toEqual({ author: ['칼 세이건', 'Ann Druyan'] });
+    });
+
+    it('falls back to the single author string', () => {
+      const single = { ...book, authors: [] };
+      expect(utils.buildPropertyUpdates(single, '', 'author')).toEqual({ author: ['칼 세이건'] });
+    });
+
+    it('skips the cover when none was saved', () => {
+      expect(utils.buildPropertyUpdates({ ...b, localCoverImage: '' }, 'cover', '')).toEqual({});
+    });
+  });
+
+  describe('getParentFolder', () => {
+    it('returns the parent folder of a path', () => {
+      expect(utils.getParentFolder('a/b/c.md')).toBe('a/b');
+    });
+    it('returns empty string for a root-level file', () => {
+      expect(utils.getParentFolder('c.md')).toBe('');
+    });
+  });
+
   describe('toStringFrontMatter', () => {
     it('quotes values containing a colon followed by a space', () => {
       const result = utils.toStringFrontMatter({ title: 'Thinking, Fast and Slow: A Guide' });

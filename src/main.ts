@@ -22,7 +22,15 @@ import {
   useTemplaterPluginInFile,
   executeInlineScriptsTemplates,
 } from '@utils/template';
-import { replaceVariableSyntax, makeFileName, applyDefaultFrontMatter, toStringFrontMatter } from '@utils/utils';
+import {
+  replaceVariableSyntax,
+  makeFileName,
+  makeFolderPath,
+  getParentFolder,
+  buildPropertyUpdates,
+  applyDefaultFrontMatter,
+  toStringFrontMatter,
+} from '@utils/utils';
 
 export default class BookSearchPlugin extends Plugin {
   settings: BookSearchPluginSettings;
@@ -153,8 +161,10 @@ export default class BookSearchPlugin extends Plugin {
     if (enableCoverImageSave) {
       const coverImageUrl = book.coverLargeUrl || book.coverMediumUrl || book.coverSmallUrl || book.coverUrl;
       if (coverImageUrl) {
-        const imageName = makeFileName(book, this.settings.fileNameFormat, 'jpg');
-        book.localCoverImage = await this.downloadAndSaveImage(imageName, coverImagePath, coverImageUrl);
+        // the file name format may contain folders; the image only needs the last segment
+        const imageName = makeFileName(book, this.settings.fileNameFormat, 'jpg').split('/').pop() ?? '';
+        const imageDir = makeFolderPath(book, coverImagePath);
+        book.localCoverImage = await this.downloadAndSaveImage(imageName, imageDir, coverImageUrl);
       }
     }
 
@@ -200,7 +210,8 @@ export default class BookSearchPlugin extends Plugin {
       }
 
       const imageData = response.arrayBuffer;
-      const filePath = `${directory}/${imageName}`;
+      const filePath = directory ? `${directory}/${imageName}` : imageName;
+      await this.ensureFolderExists(directory);
       await this.app.vault.adapter.writeBinary(filePath, imageData);
       return filePath;
     } catch (error) {
@@ -235,9 +246,13 @@ export default class BookSearchPlugin extends Plugin {
 
   async ensureFolderExists(folderPath: string): Promise<void> {
     if (!folderPath) return;
-    const folder = this.app.vault.getAbstractFileByPath(folderPath);
-    if (!folder) {
-      await this.app.vault.createFolder(folderPath);
+    // create every missing level (createFolder is not recursive)
+    let current = '';
+    for (const part of folderPath.split('/').filter(Boolean)) {
+      current = current ? `${current}/${part}` : part;
+      if (!this.app.vault.getAbstractFileByPath(current)) {
+        await this.app.vault.createFolder(current);
+      }
     }
   }
 
@@ -249,18 +264,29 @@ export default class BookSearchPlugin extends Plugin {
       // TODO: If the same file exists, it asks if you want to overwrite it.
       // create new File
       const fileName = makeFileName(book, this.settings.fileNameFormat);
-      const folderPath = this.settings.folder;
-      const filePath = `${folderPath}/${fileName}`;
-      await this.ensureFolderExists(folderPath);
+      const folderPath = makeFolderPath(book, this.settings.folder);
+      const filePath = folderPath ? `${folderPath}/${fileName}` : fileName;
+      // fileName may itself contain subfolders (e.g. "{{author}}/{{title}}/{{title}}.md")
+      await this.ensureFolderExists(getParentFolder(filePath));
       const targetFile = await this.app.vault.create(filePath, renderedContents);
 
       // if use Templater plugin
       await useTemplaterPluginInFile(this.app, targetFile);
+      await this.setBookProperties(targetFile, book);
       await this.openNewBookNote(targetFile);
     } catch (err) {
       console.warn(err);
       this.showNotice(err);
     }
+  }
+
+  // Writes the cover and/or author into frontmatter properties of the new note
+  async setBookProperties(file: TFile, book: Book): Promise<void> {
+    const updates = buildPropertyUpdates(book, this.settings.coverImageProperty, this.settings.authorProperty);
+    if (Object.keys(updates).length === 0) return;
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+      Object.assign(fm, updates);
+    });
   }
 
   async openNewBookNote(targetFile: TFile) {

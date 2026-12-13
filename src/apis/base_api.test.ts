@@ -131,6 +131,8 @@ function makeSettings(overrides: Partial<BookSearchPluginSettings>): BookSearchP
     enableCoverImageSave: false,
     enableCoverImageEdgeCurl: true,
     coverImagePath: '',
+    authorProperty: '',
+    coverImageProperty: '',
     askForLocale: true,
     legacySecretsRemoved: false,
     ...overrides,
