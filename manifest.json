@@ -1,11 +1,10 @@
 {
-	"id": "book-search-plus",
-	"name": "Book Search Plus",
-	"version": "1.1.0",
+	"id": "book-search-plus-plus",
+	"name": "Book Search Plus Plus",
+	"version": "1.1.0-fork.1",
 	"minAppVersion": "1.12.7",
 	"description": "Search and create book notes using the Google Books API.",
-	"author": "Curtis McHale",
-	"authorUrl": "https://github.com/curtismchale",
-	"fundingUrl": "https://github.com/sponsors/curtismchale",
+	"author": "Curtis McHale (fork by GoldenGentleman)",
+	"authorUrl": "https://github.com/GoldenGentleman/obsidian-book-search-plus-plus",
 	"isDesktopOnly": false
 }

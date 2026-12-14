@@ -1,8 +1,10 @@
-# Obsidian Book Search Plus
+# Obsidian Book Search Plus Plus
 
 > **This is a personal fork of [obsidian-book-search-plugin](https://github.com/anpigon/obsidian-book-search-plugin) by [anpigon](https://github.com/anpigon), which has not been updated since October 2024.**
 >
 > The original plugin is MIT licensed. This fork exists to apply fixes and improvements that are not available upstream. If the original plugin resumes active development, prefer it over this fork.
+>
+> **Installation:** this fork is not in the community plugin store. It uses its own plugin id (`book-search-plus-plus`) so it installs alongside, and never gets overwritten by, the store version of Book Search Plus. Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/book-search-plus-plus/` and enable **Book Search Plus Plus** under Community plugins. Disable the original to avoid duplicate commands.
 >
 > **AI disclosure:** Some of the work on this fork is written with the assistance of [Claude Code](https://claude.ai/code).
 
